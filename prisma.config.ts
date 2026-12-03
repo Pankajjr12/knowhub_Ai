@@ -12,10 +12,6 @@ const {
   DB_NAME,
 } = process.env;
 
-if (!DB_HOST || !DB_USER || !DB_PASSWORD || !DB_NAME) {
-  throw new Error("Database environment variables are missing");
-}
-
 function makeDatabaseUrl(database: string) {
   return (
     `mysql://${encodeURIComponent(DB_USER!)}:${encodeURIComponent(DB_PASSWORD!)}` +
@@ -23,13 +19,21 @@ function makeDatabaseUrl(database: string) {
   );
 }
 
+const hasDatabaseConfig = Boolean(
+  DB_HOST && DB_USER && DB_PASSWORD && DB_NAME
+);
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
-  datasource: {
-    url: makeDatabaseUrl(DB_NAME),
-    shadowDatabaseUrl: makeDatabaseUrl("knowhub_shadow"),
-  },
+  ...(hasDatabaseConfig
+    ? {
+        datasource: {
+          url: makeDatabaseUrl(DB_NAME!),
+          shadowDatabaseUrl: makeDatabaseUrl("knowhub_shadow"),
+        },
+      }
+    : {}),
 });
