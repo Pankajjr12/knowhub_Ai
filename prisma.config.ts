@@ -15,7 +15,7 @@ const {
 function makeDatabaseUrl(database: string) {
   return (
     `mysql://${encodeURIComponent(DB_USER!)}:${encodeURIComponent(DB_PASSWORD!)}` +
-    `@${DB_HOST}:${DB_PORT || "3306"}/${database}`
+    `@${DB_HOST}:${DB_PORT || "3306"}/${database}?sslaccept=strict`
   );
 }
 
