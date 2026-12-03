@@ -108,51 +108,34 @@ attachments.
 ## How It Works
 
 KnowHub AI uses a Retrieval-Augmented Generation (RAG) pipeline.
+             
+```mermaid
+flowchart TD
+    A[User] --> B[React Frontend]
+    B --> C[Express API]
 
-``` text
-                 DOCUMENT UPLOAD
-                       |
-                       v
-              Express API / Multer
-                       |
-                       v
-               File validation
-                       |
-                       v
-             Text extraction
-          (PDF / DOCX / TXT / MD)
-                       |
-                       v
-                Text chunking
-                       |
-                       v
-             Ollama embeddings
-                       |
-                       v
-                 Qdrant
-             Vector collection
-                       |
-                       |
-                       v
-USER QUESTION ---> Express API
-                       |
-                       v
-              Query embedding
-                       |
-                       v
-            Qdrant similarity search
-                       |
-                       v
-             Relevant text chunks
-                       |
-                       v
-              RAG prompt building
-                       |
-                       v
-                Ollama LLM
-                       |
-                       v
-             Answer with sources
+    subgraph Indexing["Document Indexing"]
+        C --> D[Multer Upload]
+        D --> E[File Validation]
+        E --> F[Text Extraction]
+        F --> G[Text Chunking]
+        G --> H[Ollama Embeddings]
+        H --> I[(Qdrant Vector Database)]
+    end
+
+    subgraph RAG["Question Answering"]
+        B --> J[User Question]
+        J --> C
+        C --> K[Query Embedding]
+        K --> I
+        I --> L[Relevant Chunks]
+        L --> M[RAG Prompt]
+        M --> N[Ollama LLM]
+        N --> O[Answer with Sources]
+        O --> B
+    end
+
+    C <--> P[(MySQL Database)]
 ```
 
 ### Document indexing
