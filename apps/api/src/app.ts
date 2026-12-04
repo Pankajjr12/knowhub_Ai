@@ -45,11 +45,11 @@ app.get("/api/health", (_req, res) => {
   res.json({ status: "OK" });
 });
 
-app.use("/api/auth", authRoutes);
-app.use("/api/workspaces", workspaceRoutes);
-app.use("/api/documents", documentRoutes);
-app.use("/api/chat", chatRoutes);
-app.use("/api/search", searchRoutes);
+app.use("/api", authRoutes);
+app.use("/api", workspaceRoutes);
+app.use("/api", documentRoutes);
+app.use("/api", chatRoutes);
+app.use("/api", searchRoutes);
 
 app.use(errorHandler);
 export default app;
