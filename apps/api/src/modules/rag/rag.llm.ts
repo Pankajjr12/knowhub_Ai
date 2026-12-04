@@ -1,5 +1,6 @@
-import type { LLMProvider } from "./providers/llm.provider";
+﻿import type { LLMProvider } from "./providers/llm.provider";
 import { ollamaLLMProvider } from "./providers/ollama-llm.provider";
+import { groqLLMProvider } from "./providers/groq-llm.provider";
 
 const providerName = process.env.LLM_PROVIDER || "ollama";
 
@@ -9,15 +10,12 @@ function createLLMProvider(): LLMProvider {
       console.log("Using Ollama LLM");
       return ollamaLLMProvider;
 
-    case "cloud":
-      throw new Error(
-        "Cloud LLM provider has not been configured yet."
-      );
+    case "groq":
+      console.log("Using Groq LLM");
+      return groqLLMProvider;
 
     default:
-      throw new Error(
-        `Unsupported LLM_PROVIDER: ${providerName}`
-      );
+      throw new Error(`Unsupported LLM_PROVIDER: ${providerName}`);
   }
 }
 
