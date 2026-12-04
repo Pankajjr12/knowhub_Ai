@@ -1,5 +1,5 @@
 
-import type { Request, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
 import {
   registerUser,
   loginUser,
@@ -18,12 +18,14 @@ import {
 } from "./auth.validation";
 import { AuthRequest } from "../../middleware/auth.middleware";
 
+
+
 const isProduction = process.env.NODE_ENV === "production";
 
-const cookieOptions = {
+const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: isProduction,
-  sameSite: "lax" as const,
+  sameSite: isProduction ? "none" : "lax",
   path: "/api/auth",
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
@@ -36,7 +38,7 @@ function clearRefreshCookie(res: Response) {
   res.clearCookie("refreshToken", {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: cookieOptions.sameSite,
     path: "/api/auth",
   });
 }
