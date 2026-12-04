@@ -1,6 +1,6 @@
-
-import type { EmbeddingProvider } from "./providers/embedding.provider";
+﻿import type { EmbeddingProvider } from "./providers/embedding.provider";
 import { ollamaProvider } from "./providers/ollama.provider";
+import { cloudflareProvider } from "./providers/cloudflare.provider";
 
 const providerName =
   process.env.EMBEDDING_PROVIDER || "ollama";
@@ -11,10 +11,9 @@ function createEmbeddingProvider(): EmbeddingProvider {
       console.log("Using Ollama embeddings");
       return ollamaProvider;
 
-    case "cloud":
-      throw new Error(
-        "Cloud embedding provider has not been configured yet."
-      );
+    case "cloudflare":
+      console.log("Using Cloudflare Workers AI embeddings");
+      return cloudflareProvider;
 
     default:
       throw new Error(
