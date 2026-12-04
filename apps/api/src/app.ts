@@ -16,8 +16,24 @@ const app = express();
 
 app.use(helmet());
 
+// app.use(cors({
+//   origin: process.env.WEB_URL || "http://localhost:5173",
+//   credentials: true,
+// }));
+
+const allowedOrigins = [
+  "https://knowhub-ai.vercel.app",
+  "http://localhost:5173",
+];
+
 app.use(cors({
-  origin: process.env.WEB_URL || "http://localhost:5173",
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS blocked origin: ${origin}`));
+    }
+  },
   credentials: true,
 }));
 
