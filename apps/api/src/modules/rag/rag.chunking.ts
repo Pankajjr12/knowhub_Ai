@@ -8,7 +8,7 @@ export interface DocumentChunk {
   const CHUNK_OVERLAP = 150;
 
   function findSplitPosition(text: string, target: number): number {
-    const minimum = Math.floor(target * 0.7);
+    const minimum = target - Math.floor(CHUNK_SIZE * 0.3);
 
     // Prefer paragraph, sentence, or word boundaries.
     const separators = ["\n\n", "\n", ". ", " "];
