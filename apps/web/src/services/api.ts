@@ -1,9 +1,11 @@
 import axios from "axios";
 
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "https://knowhub-ai-z9wk.onrender.com/api"
-).replace(/\/+$/, "");
+const configuredApiUrl =
+  import.meta.env.VITE_API_URL?.trim() ||
+  "https://knowhub-ai-z9wk.onrender.com";
+
+export const API_BASE_URL = `${configuredApiUrl.replace(/\/+$/, "")}`
+  .replace(/\/api$/i, "") + "/api";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
