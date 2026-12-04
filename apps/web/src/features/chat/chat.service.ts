@@ -1,5 +1,5 @@
 
-import { api, getAccessToken } from "../../services/api";
+import { api, getAccessToken, API_BASE_URL, } from "../../services/api";
 
 import type {
   ApiResponse,
@@ -27,11 +27,7 @@ export const chatService = {
   ): Promise<AskChatResult> {
     const token = getAccessToken();
 
-    const API_URL =
-      import.meta.env.VITE_API_URL ||
-      "http://localhost:5000/api";
-
-    const response = await fetch(`${API_URL}/chat/ask/stream`, {
+    const response = await fetch(`${API_BASE_URL}/chat/ask/stream`, {
       method: "POST",
       credentials: "include",
       headers: {
