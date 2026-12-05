@@ -61,6 +61,8 @@ model Document {
   size         Int
   storagePath  String @db.Text
 
+  fileData     Bytes? @db.LongBlob
+
   status       DocumentStatus @default(UPLOADED)
   errorMessage String?        @db.Text
 

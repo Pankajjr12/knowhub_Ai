@@ -7,12 +7,10 @@ import type {
 import type { AuthRequest } from "../../middleware/auth.middleware";
 
 import { documentService } from "./document.service";
-
 import { processDocument } from "../rag/rag.processor";
 
 export class DocumentController {
   // Upload document
-
   async upload(
     req: AuthRequest,
     res: Response,
@@ -63,13 +61,6 @@ export class DocumentController {
         data: document,
       });
     } catch (error) {
-      // Remove uploaded file if database save fails.
-      if (req.file) {
-        const fs = await import("fs/promises");
-
-        await fs.unlink(req.file.path).catch(() => undefined);
-      }
-
       if (
         error instanceof Error &&
         error.message === "WORKSPACE_NOT_FOUND"

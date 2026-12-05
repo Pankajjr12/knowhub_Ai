@@ -1,5 +1,4 @@
 
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
@@ -19,16 +18,17 @@ function cleanText(text: string): string {
 }
 
 export async function extractDocumentText(
-  filePath: string
+  buffer: Buffer | Uint8Array,
+  originalName: string
 ): Promise<ExtractedDocument> {
-  const extension = path.extname(filePath).toLowerCase();
+  const extension = path.extname(originalName).toLowerCase();
 
-  const buffer = await readFile(filePath);
+  const fileBuffer = Buffer.from(buffer);
 
   let text = "";
 
   if (extension === ".pdf") {
-    const parser = new PDFParse({ data: buffer });
+    const parser = new PDFParse({ data: fileBuffer });
 
     try {
       const result = await parser.getText();
@@ -37,10 +37,12 @@ export async function extractDocumentText(
       await parser.destroy();
     }
   } else if (extension === ".docx") {
-    const result = await mammoth.extractRawText({ buffer });
+    const result = await mammoth.extractRawText({
+      buffer: fileBuffer,
+    });
     text = result.value;
   } else if (extension === ".txt" || extension === ".md") {
-    text = buffer.toString("utf-8");
+    text = fileBuffer.toString("utf-8");
   } else {
     throw new Error(
       `Unsupported document extension: ${extension}`

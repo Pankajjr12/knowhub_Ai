@@ -1,8 +1,8 @@
 
-import fs from "fs/promises";
 import { prisma } from "../../lib/prisma";
 import { qdrantClient } from "../../config/qdrant";
 import { extractDocumentText } from "../rag/rag.extractor";
+
 const COLLECTION_NAME =
   process.env.QDRANT_COLLECTION || "knowhub_qwen3_dev";
 
@@ -20,7 +20,7 @@ export class DocumentService {
     });
   }
 
-  // Save uploaded document
+  // Save uploaded document directly in TiDB
   async create(
     userId: string,
     workspaceId: string,
@@ -35,15 +35,33 @@ export class DocumentService {
       throw new Error("WORKSPACE_NOT_FOUND");
     }
 
+    if (!file.buffer) {
+      throw new Error("FILE_BUFFER_MISSING");
+    }
+
     return prisma.document.create({
       data: {
         name: file.originalname,
         originalName: file.originalname,
         mimeType: file.mimetype,
         size: file.size,
-        storagePath: file.path,
+        storagePath: `tidb://${file.originalname}`,
+        fileData: new Uint8Array(file.buffer),
         status: "UPLOADED",
         workspaceId,
+      },
+      select: {
+        id: true,
+        name: true,
+        originalName: true,
+        mimeType: true,
+        size: true,
+        storagePath: true,
+        status: true,
+        errorMessage: true,
+        workspaceId: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
   }
@@ -69,6 +87,19 @@ export class DocumentService {
       orderBy: {
         createdAt: "desc",
       },
+      select: {
+        id: true,
+        name: true,
+        originalName: true,
+        mimeType: true,
+        size: true,
+        storagePath: true,
+        status: true,
+        errorMessage: true,
+        workspaceId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
 
@@ -81,20 +112,54 @@ export class DocumentService {
           ownerId: userId,
         },
       },
+      select: {
+        id: true,
+        name: true,
+        originalName: true,
+        mimeType: true,
+        size: true,
+        storagePath: true,
+        status: true,
+        errorMessage: true,
+        workspaceId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
 
-
   // Get extracted document content for preview
   async getContent(userId: string, documentId: string) {
-    const document = await this.findById(userId, documentId);
+    const document = await prisma.document.findFirst({
+      where: {
+        id: documentId,
+        workspace: {
+          ownerId: userId,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        originalName: true,
+        mimeType: true,
+        size: true,
+        status: true,
+        updatedAt: true,
+        fileData: true,
+      },
+    });
 
     if (!document) {
       return null;
     }
 
+    if (!document.fileData) {
+      throw new Error("DOCUMENT_FILE_NOT_FOUND");
+    }
+
     const extracted = await extractDocumentText(
-      document.storagePath
+      Buffer.from(document.fileData),
+      document.originalName
     );
 
     return {
@@ -109,8 +174,8 @@ export class DocumentService {
       text: extracted.text,
     };
   }
-  // Delete document
 
+  // Delete document
   async delete(userId: string, documentId: string) {
     const document = await this.findById(userId, documentId);
 
@@ -118,7 +183,7 @@ export class DocumentService {
       return false;
     }
 
-    // 1. Delete document vectors from Qdrant.
+    // 1. Delete document vectors from Qdrant
     await qdrantClient.delete(COLLECTION_NAME, {
       filter: {
         must: [
@@ -133,26 +198,15 @@ export class DocumentService {
       wait: true,
     });
 
-    // 2. Delete document record from MySQL.
+    // 2. Delete document record and binary data from TiDB
     await prisma.document.delete({
       where: {
         id: document.id,
       },
     });
 
-    // 3. Delete physical uploaded file.
-    try {
-      await fs.unlink(document.storagePath);
-    } catch (error) {
-      console.error(
-        "Unable to delete document file:",
-        error
-      );
-    }
-
     return true;
   }
-
 }
 
 export const documentService = new DocumentService();

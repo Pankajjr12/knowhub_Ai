@@ -1,5 +1,5 @@
+
 import type { Request, Response, NextFunction } from "express";
-import { readFile, unlink } from "fs/promises";
 import path from "path";
 
 function createBadRequest(message: string) {
@@ -11,7 +11,7 @@ function createBadRequest(message: string) {
   return error;
 }
 
-export const validateDocumentFile = async (
+export const validateDocumentFile = (
   req: Request,
   _res: Response,
   next: NextFunction
@@ -24,7 +24,7 @@ export const validateDocumentFile = async (
     }
 
     const extension = path.extname(file.originalname).toLowerCase();
-    const buffer = await readFile(file.path);
+    const buffer = file.buffer;
 
     if (extension === ".pdf") {
       if (buffer.subarray(0, 5).toString() !== "%PDF-") {
@@ -55,10 +55,6 @@ export const validateDocumentFile = async (
 
     next();
   } catch (error) {
-    if (req.file?.path) {
-      await unlink(req.file.path).catch(() => undefined);
-    }
-
     next(error);
   }
 };

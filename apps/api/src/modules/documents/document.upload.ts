@@ -1,15 +1,6 @@
 
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import crypto from "crypto";
-
-const uploadDirectory = path.resolve(process.cwd(), "uploads", "documents");
-
-// Create upload directory if it does not exist
-if (!fs.existsSync(uploadDirectory)) {
-  fs.mkdirSync(uploadDirectory, { recursive: true });
-}
 
 const allowedMimeTypes = [
   "application/pdf",
@@ -19,20 +10,6 @@ const allowedMimeTypes = [
 ];
 
 const allowedExtensions = [".pdf", ".txt", ".md", ".docx"];
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, callback) => {
-    callback(null, uploadDirectory);
-  },
-
-  filename: (_req, file, callback) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-
-    const uniqueName = `${crypto.randomUUID()}${extension}`;
-
-    callback(null, uniqueName);
-  },
-});
 
 const fileFilter: multer.Options["fileFilter"] = (
   _req,
@@ -54,10 +31,10 @@ const fileFilter: multer.Options["fileFilter"] = (
 };
 
 export const documentUpload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   fileFilter,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB
+    fileSize: 10 * 1024 * 1024,
     files: 1,
   },
 });

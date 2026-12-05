@@ -1,6 +1,5 @@
 
 import { createHash } from "node:crypto";
-import path from "node:path";
 
 import { prisma } from "../../lib/prisma";
 import { qdrantClient } from "../../config/qdrant";
@@ -19,7 +18,6 @@ const EXPECTED_DIMENSIONS = Number(
 const EMBEDDING_BATCH_SIZE = 32;
 const UPSERT_BATCH_SIZE = 100;
 
-// Generate a stable UUID for each document chunk.
 function createPointId(documentId: string, chunkIndex: number): string {
   const hash = createHash("sha256")
     .update(`${documentId}:${chunkIndex}`)
@@ -27,7 +25,6 @@ function createPointId(documentId: string, chunkIndex: number): string {
 
   const hex = hash.split("");
 
-  // UUID version 5 and RFC-compatible variant bits.
   hex[12] = "5";
   hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
 
@@ -61,6 +58,12 @@ export async function processDocument(
 ): Promise<void> {
   const document = await prisma.document.findUnique({
     where: { id: documentId },
+    select: {
+      id: true,
+      originalName: true,
+      workspaceId: true,
+      fileData: true,
+    },
   });
 
   if (!document) {
@@ -78,13 +81,24 @@ export async function processDocument(
   try {
     console.log(`Processing document: ${document.originalName}`);
 
-    // 1. Extract document text.
-    const filePath = path.resolve(document.storagePath);
-    const extracted = await extractDocumentText(filePath);
+    // 1. Read original file bytes from TiDB.
+    if (!document.fileData) {
+      throw new Error(
+        `Original file data is missing for: ${document.originalName}`
+      );
+    }
+
+    const fileBuffer = Buffer.from(document.fileData);
+
+    // 2. Extract document text from the stored bytes.
+    const extracted = await extractDocumentText(
+      fileBuffer,
+      document.originalName
+    );
 
     console.log(`Extracted ${extracted.text.length} characters.`);
 
-    // 2. Split text into chunks.
+    // 3. Split text into chunks.
     const chunks = splitDocumentIntoChunks(extracted.text);
 
     if (chunks.length === 0) {
@@ -93,7 +107,7 @@ export async function processDocument(
 
     console.log(`Generated ${chunks.length} chunks.`);
 
-    // 3. Generate embeddings in batches.
+    // 4. Generate embeddings in batches.
     const vectors: number[][] = [];
 
     for (
@@ -129,10 +143,10 @@ export async function processDocument(
       );
     }
 
-    // 4. Remove old vectors before inserting the latest version.
+    // 5. Remove old vectors before inserting the latest version.
     await deleteDocumentVectors(documentId);
 
-    // 5. Save vectors and metadata to Qdrant.
+    // 6. Save vectors and metadata to Qdrant.
     for (
       let i = 0;
       i < chunks.length;
@@ -170,7 +184,7 @@ export async function processDocument(
       );
     }
 
-    // 6. Mark document as completed.
+    // 7. Mark document as completed.
     await prisma.document.update({
       where: { id: documentId },
       data: {
@@ -205,7 +219,6 @@ export async function processDocument(
       console.error(error);
     }
 
-    // Remove any partially stored vectors.
     try {
       await deleteDocumentVectors(documentId);
     } catch (cleanupError) {
